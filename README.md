@@ -157,6 +157,7 @@ Start-Process pythonw C:\你的路徑\usage_push.py
 
 | 狀況 | 原因與處理 |
 |---|---|
+| 小工具上出現錯誤訊息 | 先在電腦執行 `python usage_push.py --once`，看是哪一個 AI 失敗、錯誤訊息是什麼，再對照下面幾列處理 |
 | 某個 AI 顯示「—」或錯誤 | 多半是登入過期：Claude 開一次 Claude Code；Antigravity 在終端機打 `agy` 重新登入；Codex 開一次 `codex` |
 | 顯示「電腦 X 前更新」 | 電腦關機、睡眠或背景程式沒在跑 |
 | 數字跟電腦上差幾分鐘 | Gist raw 網址有約 5 分鐘快取，加上 iOS 更新間隔 |
