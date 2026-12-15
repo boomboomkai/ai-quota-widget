@@ -1,0 +1,6 @@
+# 不要把任何金鑰或個人資料推上 GitHub
+.env
+*.token
+*credentials*.json
+__pycache__/
+*.pyc

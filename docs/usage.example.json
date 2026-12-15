@@ -1,0 +1,19 @@
+{
+  "at": 1797305250,
+  "ais": [
+    {"name": "Claude", "updated": 1797305250, "error": null, "windows": [
+      {"name": "5 小時", "used": 11, "reset": 1797318000},
+      {"name": "每週", "used": 9, "reset": 1797760000}
+    ]},
+    {"name": "Codex", "updated": 1797305250, "error": null, "windows": [
+      {"name": "5 小時", "used": 0, "reset": 1797323000},
+      {"name": "每週", "used": 79, "reset": 1797560000}
+    ]},
+    {"name": "Antigravity", "updated": 1797305250, "error": null, "windows": [
+      {"name": "Gemini 每週", "used": 12.5, "reset": 1797724800},
+      {"name": "Gemini 5 小時", "used": 5.5, "reset": 1797314064},
+      {"name": "Claude+GPT 每週", "used": 0, "reset": null},
+      {"name": "Claude+GPT 5 小時", "used": 0, "reset": null}
+    ]}
+  ]
+}
