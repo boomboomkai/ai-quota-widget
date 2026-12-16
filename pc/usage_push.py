@@ -266,7 +266,9 @@ def icloud_calendar():
     import caldav  # pip install caldav
     client = caldav.DAVClient(url="https://caldav.icloud.com", username=ICLOUD_USER, password=ICLOUD_PASS)
     principal = client.principal()
-    cal = next((c for c in principal.calendars() if c.name == ICLOUD_CAL), None)
+    def name_of(c):
+        return c.get_display_name() if hasattr(c, "get_display_name") else c.name
+    cal = next((c for c in principal.calendars() if name_of(c) == ICLOUD_CAL), None)
     if cal is None:
         cal = principal.make_calendar(name=ICLOUD_CAL)
     _icloud["cal"] = cal
