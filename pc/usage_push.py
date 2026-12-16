@@ -13,6 +13,12 @@ AI 額度上傳器：把 Claude、Codex、Antigravity 的額度，每 5 分鐘�
   Codex      ：Codex CLI 內建的 app-server（account/rateLimits/read）
   Antigravity：官方 Antigravity CLI 的 `agy -p /usage --output-format json`
 三者都不送任何對話，不會消耗額度。
+
+（選用）Apple Watch 錶面：直接寫進 iCloud 行事曆，iCloud 會推送到 iPhone 和手錶，約 1～5 分鐘。
+  需要再設定兩個環境變數，並 pip install caldav：
+  ICLOUD_USER          你的 Apple ID（email）
+  ICLOUD_APP_PASSWORD  在 account.apple.com 產生的「App 專用密碼」（不是你的 Apple ID 密碼）
+  沒設定這兩個就不會碰 iCloud。
 """
 import datetime, json, os, queue, shutil, subprocess, sys, threading, time
 from pathlib import Path
@@ -247,6 +253,48 @@ def calendar_ics(data):
         "END:VEVENT", "END:VCALENDAR", ""])
 
 
+ICLOUD_USER = os.environ.get("ICLOUD_USER", "")
+ICLOUD_PASS = os.environ.get("ICLOUD_APP_PASSWORD", "")
+ICLOUD_CAL = "AI 額度"  # iCloud 上專門放這個活動的行事曆，沒有會自動建立
+ICLOUD_UID = "ai-quota-now@ai-quota-widget"
+_icloud = {"cal": None}
+
+
+def icloud_calendar():
+    if _icloud["cal"] is not None:
+        return _icloud["cal"]
+    import caldav  # pip install caldav
+    client = caldav.DAVClient(url="https://caldav.icloud.com", username=ICLOUD_USER, password=ICLOUD_PASS)
+    principal = client.principal()
+    cal = next((c for c in principal.calendars() if c.name == ICLOUD_CAL), None)
+    if cal is None:
+        cal = principal.make_calendar(name=ICLOUD_CAL)
+    _icloud["cal"] = cal
+    return cal
+
+
+def icloud_push(data):
+    """把同一個活動（固定 UID）覆蓋更新，行事曆裡永遠只有一個「C30 X79 A28」。"""
+    if not ICLOUD_USER or not ICLOUD_PASS:
+        return None
+    ics = calendar_ics(data)
+    try:
+        cal = icloud_calendar()
+        try:
+            ev = cal.event_by_uid(ICLOUD_UID)
+            ev.data = ics
+            ev.save()
+        except Exception:
+            cal.save_event(ics)
+        return "iCloud 行事曆已更新"
+    except Exception as e:
+        _icloud["cal"] = None  # 下次重新連線
+        msg = str(e)
+        if "401" in msg or "Unauthorized" in msg:
+            msg = "Apple ID 或 App 專用密碼不對"
+        return "iCloud 行事曆更新失敗：" + msg[:100]
+
+
 # ---------------- 上傳 ----------------
 def push():
     if not GIST_ID or not TOKEN:
@@ -266,6 +314,9 @@ def push():
         f"{a['name']} " + (", ".join(f"{w['name']} {w['used']:g}%" for w in a["windows"][:4]) or str(a["error"]))
         for a in data["ais"])
     print(datetime.datetime.now().strftime("%H:%M:%S"), "已上傳：", summary)
+    cal_status = icloud_push(data)
+    if cal_status:
+        print("   ", cal_status)
 
 
 STARTUP_DELAY = 120  # 開機後先等 2 分鐘，讓網路和登入狀態準備好，避免一開機就查失敗
