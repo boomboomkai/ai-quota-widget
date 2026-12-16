@@ -156,11 +156,11 @@ Start-Process pythonw C:\你的路徑\usage_push.py
 Claude App 的小工具不支援 Apple Watch；能讀 JSON 的錶面 App 不是要付費，就是要 watchOS 10 以上。這裡用 **Apple 內建的「行事曆」** 繞過去：電腦每 5 分鐘把額度寫成 iCloud 行事曆裡的「一個正在進行的活動」，錶面上的「行事曆」複雜功能就會直接顯示它。
 
 ```
-上午11:08 C32 X79 A25
+11:08 更新 C32 X79 A25
 ```
 
 - C = Claude、X = Codex、A = Antigravity，數字是該 AI 用最多的那一項（%）
-- 前面的時間是**資料時間**，可以看出是不是最新的
+- 前面的時間是**資料時間**（錶面自動顯示活動開始時間；iPhone 開「24 小時制」就不會有「上午／下午」）
 - 點一下會打開活動，備註裡有完整的 5 小時／每週數字
 - **免費、不用裝任何 App**，Series 3（watchOS 8）實測可用；iCloud 推送，約 1～5 分鐘跟上電腦
 

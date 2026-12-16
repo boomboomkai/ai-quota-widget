@@ -249,7 +249,7 @@ def calendar_ics(data):
         "X-WR-CALNAME:AI 額度", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
         "BEGIN:VEVENT", "UID:ai-quota-now@ai-quota-widget", f"DTSTAMP:{stamp(now)}", f"SEQUENCE:{now}",
         f"DTSTART:{stamp(start)}", f"DTEND:{stamp(start + CAL_SPAN)}",
-        f"SUMMARY:{compact(data)}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
+        f"SUMMARY:更新 {compact(data)}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
         "END:VEVENT", "END:VCALENDAR", ""])
 
 
