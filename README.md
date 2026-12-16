@@ -151,28 +151,43 @@ Start-Process pythonw C:\你的路徑\usage_push.py
 
 > Claude 在製作時會自動檢查版面，可能會微調程式碼，這是正常的。
 
-### 8.（選用）在 Apple Watch 上看
+### 8.（選用）在 Apple Watch 錶面上看
 
-Claude App 的小工具目前不支援 Apple Watch，所以手錶改用 iPhone 內建的「**捷徑**」App 讀同一個 Gist。上傳程式除了 `usage.json`，也會一起上傳一份給手錶看的短文字 `watch.txt`：
+Claude App 的小工具不支援 Apple Watch；能讀 JSON 的錶面 App 不是要付費，就是要 watchOS 10 以上。這裡用 **Apple 內建的「行事曆」** 繞過去：電腦每 5 分鐘把額度寫成 iCloud 行事曆裡的「一個正在進行的活動」，錶面上的「行事曆」複雜功能就會直接顯示它。
 
 ```
-Claude
- 5h 11% · 週 29%
-Codex
- 5h 0% · 週 79%
-Antigravity
- Gemini週 26% · Gemini5h 3%
-09:10 更新
+上午11:08 C32 X79 A25
 ```
 
-1. iPhone 打開「捷徑」→ 右上角 **＋** 新增捷徑，命名為「AI 額度」。
-2. 加入動作 **URL**，填入：`https://gist.githubusercontent.com/<你的GitHub帳號>/<你的GistID>/raw/watch.txt`
-3. 加入動作 **取得 URL 內容**。
-4. 加入動作 **顯示結果**。
-5. 點捷徑名稱旁的 **ⓘ**，打開 **在 Apple Watch 上顯示**。
-6. 手錶打開「捷徑」App 就會看到「AI 額度」，點一下就能查看。也可以在錶面「編輯」→「複雜功能」選「捷徑」→「AI 額度」，從錶面一點就開。
+- C = Claude、X = Codex、A = Antigravity，數字是該 AI 用最多的那一項（%）
+- 前面的時間是**資料時間**，可以看出是不是最新的
+- 點一下會打開活動，備註裡有完整的 5 小時／每週數字
+- **免費、不用裝任何 App**，Series 3（watchOS 8）實測可用；iCloud 推送，約 1～5 分鐘跟上電腦
 
-限制：手錶上不會自動更新，要點一下捷徑才會去抓最新數字；手錶要能連到 iPhone 或 Wi-Fi 才抓得到。
+**設定步驟：**
+
+1. 到 <https://account.apple.com> →「登入與安全性」→「**App 專用密碼**」→ 產生一組，名稱填「AI 額度」。
+2. 在電腦設定環境變數，設定完重開 PowerShell：
+
+   ```powershell
+   setx ICLOUD_USER "你的AppleID@email"
+   setx ICLOUD_APP_PASSWORD "xxxx-xxxx-xxxx-xxxx"
+   pip install caldav
+   ```
+
+3. 執行 `python usage_push.py --once`，看到「**iCloud 行事曆已更新**」就成功了。程式會自動在 iCloud 建立一個叫「AI 額度」的行事曆，裡面永遠只有一個活動，不會越寫越多。
+4. 手錶換一個有「長條」複雜功能的錶面，例如「**實用**」（下方那一條）或「**模組化**」（中間大格），選「**行事曆**」。最方便的設定方式：iPhone「Watch」App →「錶面圖庫」。
+5. 如果 iPhone 行事曆裡看不到，到行事曆列表確認 iCloud 底下的「AI 額度」有打勾。
+
+**沒設定 `ICLOUD_USER`／`ICLOUD_APP_PASSWORD` 就不會碰 iCloud**，手機小工具照常運作。不想用了：刪掉這兩個環境變數，再到 iPhone 行事曆刪除「AI 額度」行事曆即可。
+
+<details>
+<summary>其他方式：不用 App 專用密碼</summary>
+
+- **訂閱行事曆**：上傳程式也會在 Gist 放一份 `ai-quota.ics`。iPhone「設定 → App → 行事曆 → 行事曆帳號 → 加入帳號 → 已訂閱的行事曆」填 `https://gist.githubusercontent.com/<你的GitHub帳號>/<你的GistID>/raw/ai-quota.ics`。不用密碼，但多久重抓由 iOS 決定，實測常慢 30～60 分鐘。
+- **捷徑**：Gist 也有一份 `watch.txt`。iPhone「捷徑」做一個「URL → 取得 URL 內容 → 顯示結果」的捷徑，打開「在 Apple Watch 上顯示」，再放到錶面複雜功能。要點一下才會抓最新數字。
+
+</details>
 
 ---
 
@@ -215,7 +230,12 @@ Antigravity
 6. **資料可能不準或延遲**
    小工具顯示的數字可能延遲 5～60 分鐘，或因查詢失敗而停在舊資料。**請以各服務官方介面顯示的額度為準**，不要只依賴本工具判斷是否會超量。
 
-7. **背景程式**
+7. **Apple ID 的 App 專用密碼（只有用手錶功能才需要）**
+   - App 專用密碼可以存取你 iCloud 的**行事曆、聯絡人等資料**，權限比 GitHub token 大。只存在你自己電腦的環境變數裡，程式只用它改寫「AI 額度」這一個行事曆。
+   - **絕對不要**分享或 commit。不用了、或懷疑外流，請立刻到 account.apple.com 撤銷。
+   - 不想冒這個風險，就用上面「其他方式」裡的訂閱行事曆或捷徑。
+
+8. **背景程式**
    上傳程式會開機自動在背景常駐執行，並定期啟動 `codex`、`agy` 子程序。如果電腦效能或資安政策（例如公司電腦）不允許，請不要安裝。
 
 ---
@@ -225,7 +245,7 @@ Antigravity
 ```
 .
 ├── README.md              本教學
-├── pc/usage_push.py       電腦端：查額度並上傳到 Gist
+├── pc/usage_push.py       電腦端：查額度並上傳到 Gist（選用：寫入 iCloud 行事曆給手錶）
 ├── widget/widget.js       手機端：小工具程式碼（需換成你的 Gist 網址）
 ├── docs/usage.example.json  Gist 資料格式範例
 └── .gitignore             避免把金鑰推上 GitHub
