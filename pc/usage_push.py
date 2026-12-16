@@ -225,6 +225,7 @@ def watch_text(data):
 
 
 # ---------------- 行事曆（給 Apple Watch 錶面的「行事曆」複雜功能看） ----------------
+CAL_ALL_DAY = True  # True：全天活動，標題「11:13更新 C32 X79 A25」；False：90 分鐘的活動，錶面前面會顯示開始時間
 CAL_SPAN = 90 * 60  # 活動長度：從現在到 90 分鐘後。電腦關機太久，活動過期就自己消失，不會留著舊數字
 
 
@@ -242,14 +243,22 @@ def calendar_ics(data):
     def stamp(t):
         return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     now = int(time.time())
-    start = now - now % 60 - 60  # 從 1 分鐘前開始，確保它是「正在進行」的活動
     detail = watch_text(data).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+    if CAL_ALL_DAY:
+        # 全天活動：錶面不會在前面加「上午 11:13」，改把更新時間寫進標題
+        today = datetime.date.today()
+        when = [f"DTSTART;VALUE=DATE:{today:%Y%m%d}", f"DTEND;VALUE=DATE:{today + datetime.timedelta(days=1):%Y%m%d}"]
+        title = datetime.datetime.now().strftime("%H:%M") + "更新 " + compact(data)
+    else:
+        start = now - now % 60 - 60  # 從 1 分鐘前開始，確保它是「正在進行」的活動
+        when = [f"DTSTART:{stamp(start)}", f"DTEND:{stamp(start + CAL_SPAN)}"]
+        title = compact(data)
     return "\r\n".join([
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ai-quota-widget//TW", "CALSCALE:GREGORIAN",
         "X-WR-CALNAME:AI 額度", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
         "BEGIN:VEVENT", "UID:ai-quota-now@ai-quota-widget", f"DTSTAMP:{stamp(now)}", f"SEQUENCE:{now}",
-        f"DTSTART:{stamp(start)}", f"DTEND:{stamp(start + CAL_SPAN)}",
-        f"SUMMARY:{compact(data)}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
+        *when,
+        f"SUMMARY:{title}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
         "END:VEVENT", "END:VCALENDAR", ""])
 
 
