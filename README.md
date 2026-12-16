@@ -181,14 +181,6 @@ Claude App 的小工具不支援 Apple Watch；能讀 JSON 的錶面 App 不是�
 
 **沒設定 `ICLOUD_USER`／`ICLOUD_APP_PASSWORD` 就不會碰 iCloud**，手機小工具照常運作。不想用了：刪掉這兩個環境變數，再到 iPhone 行事曆刪除「AI 額度」行事曆即可。
 
-<details>
-<summary>其他方式：不用 App 專用密碼</summary>
-
-- **訂閱行事曆**：上傳程式也會在 Gist 放一份 `ai-quota.ics`。iPhone「設定 → App → 行事曆 → 行事曆帳號 → 加入帳號 → 已訂閱的行事曆」填 `https://gist.githubusercontent.com/<你的GitHub帳號>/<你的GistID>/raw/ai-quota.ics`。不用密碼，但多久重抓由 iOS 決定，實測常慢 30～60 分鐘。
-- **捷徑**：Gist 也有一份 `watch.txt`。iPhone「捷徑」做一個「URL → 取得 URL 內容 → 顯示結果」的捷徑，打開「在 Apple Watch 上顯示」，再放到錶面複雜功能。要點一下才會抓最新數字。
-
-</details>
-
 ---
 
 ## 常見問題
@@ -233,7 +225,7 @@ Claude App 的小工具不支援 Apple Watch；能讀 JSON 的錶面 App 不是�
 7. **Apple ID 的 App 專用密碼（只有用手錶功能才需要）**
    - App 專用密碼可以存取你 iCloud 的**行事曆、聯絡人等資料**，權限比 GitHub token 大。只存在你自己電腦的環境變數裡，程式只用它改寫「AI 額度」這一個行事曆。
    - **絕對不要**分享或 commit。不用了、或懷疑外流，請立刻到 account.apple.com 撤銷。
-   - 不想冒這個風險，就用上面「其他方式」裡的訂閱行事曆或捷徑。
+   - 不想冒這個風險，就不要設定這兩個環境變數，只用手機小工具即可。
 
 8. **背景程式**
    上傳程式會開機自動在背景常駐執行，並定期啟動 `codex`、`agy` 子程序。如果電腦效能或資安政策（例如公司電腦）不允許，請不要安裝。

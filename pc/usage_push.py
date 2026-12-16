@@ -203,9 +203,9 @@ def antigravity():
     return {"name": "Antigravity", "updated": int(time.time()), "windows": windows, "error": None}
 
 
-# ---------------- Apple Watch 用的純文字 ----------------
+# ---------------- 行事曆活動的備註文字 ----------------
 def watch_text(data):
-    """給 Apple Watch 捷徑看的短文字：每個 AI 兩行，手錶小螢幕也放得下。"""
+    """寫在行事曆活動備註裡的完整數字：每個 AI 兩行，手錶小螢幕也放得下。"""
     short = {"5 小時": "5h", "每週": "週"}
     lines = []
     for a in data["ais"]:
@@ -246,7 +246,6 @@ def calendar_ics(data):
     detail = watch_text(data).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
     return "\r\n".join([
         "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ai-quota-widget//TW", "CALSCALE:GREGORIAN",
-        "X-WR-CALNAME:AI 額度", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
         "BEGIN:VEVENT", "UID:ai-quota-now@ai-quota-widget", f"DTSTAMP:{stamp(now)}", f"SEQUENCE:{now}",
         f"DTSTART:{stamp(start)}", f"DTEND:{stamp(start + CAL_SPAN)}",
         f"SUMMARY:更新 {compact(data)}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
@@ -308,9 +307,7 @@ def push():
     ]}
     r = requests.patch(f"https://api.github.com/gists/{GIST_ID}", timeout=15,
                        headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json"},
-                       json={"files": {"usage.json": {"content": json.dumps(data, ensure_ascii=False)},
-                                       "watch.txt": {"content": watch_text(data)},
-                                       "ai-quota.ics": {"content": calendar_ics(data)}}})
+                       json={"files": {"usage.json": {"content": json.dumps(data, ensure_ascii=False)}}})
     r.raise_for_status()
     summary = " | ".join(
         f"{a['name']} " + (", ".join(f"{w['name']} {w['used']:g}%" for w in a["windows"][:4]) or str(a["error"]))
