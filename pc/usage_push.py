@@ -218,6 +218,35 @@ def watch_text(data):
     return "\n".join(lines)
 
 
+# ---------------- 行事曆（給 Apple Watch 錶面的「行事曆」複雜功能看） ----------------
+CAL_SPAN = 90 * 60  # 活動長度：從現在到 90 分鐘後。電腦關機太久，活動過期就自己消失，不會留著舊數字
+
+
+def compact(data):
+    """C12 X79 A26：每個 AI 取用量最多的那一項百分比。"""
+    letters = {"Claude": "C", "Codex": "X", "Antigravity": "A"}
+    parts = []
+    for a in data["ais"]:
+        used = [w["used"] for w in a["windows"]]
+        parts.append(letters.get(a["name"], a["name"][:1]) + (str(round(max(used))) if used else "–"))
+    return " ".join(parts)
+
+
+def calendar_ics(data):
+    def stamp(t):
+        return datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    now = int(time.time())
+    start = now - now % 60 - 60  # 從 1 分鐘前開始，確保它是「正在進行」的活動
+    detail = watch_text(data).replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+    return "\r\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ai-quota-widget//TW", "CALSCALE:GREGORIAN",
+        "X-WR-CALNAME:AI 額度", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
+        "BEGIN:VEVENT", "UID:ai-quota-now@ai-quota-widget", f"DTSTAMP:{stamp(now)}", f"SEQUENCE:{now}",
+        f"DTSTART:{stamp(start)}", f"DTEND:{stamp(start + CAL_SPAN)}",
+        f"SUMMARY:{compact(data)}", f"DESCRIPTION:{detail}", "TRANSP:TRANSPARENT",
+        "END:VEVENT", "END:VCALENDAR", ""])
+
+
 # ---------------- 上傳 ----------------
 def push():
     if not GIST_ID or not TOKEN:
@@ -230,7 +259,8 @@ def push():
     r = requests.patch(f"https://api.github.com/gists/{GIST_ID}", timeout=15,
                        headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json"},
                        json={"files": {"usage.json": {"content": json.dumps(data, ensure_ascii=False)},
-                                       "watch.txt": {"content": watch_text(data)}}})
+                                       "watch.txt": {"content": watch_text(data)},
+                                       "ai-quota.ics": {"content": calendar_ics(data)}}})
     r.raise_for_status()
     summary = " | ".join(
         f"{a['name']} " + (", ".join(f"{w['name']} {w['used']:g}%" for w in a["windows"][:4]) or str(a["error"]))
