@@ -197,6 +197,27 @@ def antigravity():
     return {"name": "Antigravity", "updated": int(time.time()), "windows": windows, "error": None}
 
 
+# ---------------- Apple Watch 用的純文字 ----------------
+def watch_text(data):
+    """給 Apple Watch 捷徑看的短文字：每個 AI 兩行，手錶小螢幕也放得下。"""
+    short = {"5 小時": "5h", "每週": "週"}
+    lines = []
+    for a in data["ais"]:
+        lines.append(a["name"])
+        if a["windows"]:
+            parts = []
+            for w in a["windows"][:2]:
+                name = w["name"]
+                for k, v in short.items():
+                    name = name.replace(k, v)
+                parts.append(f"{name.replace(' ', '')} {round(w['used'])}%")
+            lines.append(" " + " · ".join(parts))
+        else:
+            lines.append(" " + str(a["error"] or "沒有資料"))
+    lines.append(datetime.datetime.now().strftime("%H:%M") + " 更新")
+    return "\n".join(lines)
+
+
 # ---------------- 上傳 ----------------
 def push():
     if not GIST_ID or not TOKEN:
@@ -208,7 +229,8 @@ def push():
     ]}
     r = requests.patch(f"https://api.github.com/gists/{GIST_ID}", timeout=15,
                        headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/vnd.github+json"},
-                       json={"files": {"usage.json": {"content": json.dumps(data, ensure_ascii=False)}}})
+                       json={"files": {"usage.json": {"content": json.dumps(data, ensure_ascii=False)},
+                                       "watch.txt": {"content": watch_text(data)}}})
     r.raise_for_status()
     summary = " | ".join(
         f"{a['name']} " + (", ".join(f"{w['name']} {w['used']:g}%" for w in a["windows"][:4]) or str(a["error"]))

@@ -151,6 +151,29 @@ Start-Process pythonw C:\你的路徑\usage_push.py
 
 > Claude 在製作時會自動檢查版面，可能會微調程式碼，這是正常的。
 
+### 8.（選用）在 Apple Watch 上看
+
+Claude App 的小工具目前不支援 Apple Watch，所以手錶改用 iPhone 內建的「**捷徑**」App 讀同一個 Gist。上傳程式除了 `usage.json`，也會一起上傳一份給手錶看的短文字 `watch.txt`：
+
+```
+Claude
+ 5h 11% · 週 29%
+Codex
+ 5h 0% · 週 79%
+Antigravity
+ Gemini週 26% · Gemini5h 3%
+09:10 更新
+```
+
+1. iPhone 打開「捷徑」→ 右上角 **＋** 新增捷徑，命名為「AI 額度」。
+2. 加入動作 **URL**，填入：`https://gist.githubusercontent.com/<你的GitHub帳號>/<你的GistID>/raw/watch.txt`
+3. 加入動作 **取得 URL 內容**。
+4. 加入動作 **顯示結果**。
+5. 點捷徑名稱旁的 **ⓘ**，打開 **在 Apple Watch 上顯示**。
+6. 手錶打開「捷徑」App 就會看到「AI 額度」，點一下就能查看。也可以在錶面「編輯」→「複雜功能」選「捷徑」→「AI 額度」，從錶面一點就開。
+
+限制：手錶上不會自動更新，要點一下捷徑才會去抓最新數字；手錶要能連到 iPhone 或 Wi-Fi 才抓得到。
+
 ---
 
 ## 常見問題
