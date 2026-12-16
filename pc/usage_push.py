@@ -157,13 +157,29 @@ def agy_exe():
     raise RuntimeError("找不到 agy，請先安裝 Antigravity CLI")
 
 
+# agy 沒登入時會自己打開瀏覽器要你登入。為了不讓背景程式一直開瀏覽器：
+# 只要失敗一次，就留下這個記號檔，之後背景執行時完全不再呼叫 agy，
+# 直到你手動跑一次 `python usage_push.py --once` 成功為止（成功會自動刪掉記號）。
+AGY_NEEDS_LOGIN = Path.home() / ".ai_quota_agy_needs_login"
+AGY_LOGIN_HINT = "需要登入 agy"  # 小工具上顯示的字，要短：處理方法見 README 常見問題
+INTERACTIVE = "--once" in sys.argv
+
+
 def antigravity():
-    out = subprocess.run([agy_exe(), "-p", "/usage", "--output-format", "json"], capture_output=True,
-                         text=True, encoding="utf-8", errors="replace", timeout=60, creationflags=NO_WINDOW)
+    if AGY_NEEDS_LOGIN.exists() and not INTERACTIVE:
+        raise RuntimeError(AGY_LOGIN_HINT)  # 背景執行：不碰 agy，不會開瀏覽器
+    env = {**os.environ, "AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
     try:
+        out = subprocess.run([agy_exe(), "-p", "/usage", "--output-format", "json"], capture_output=True,
+                             stdin=subprocess.DEVNULL, env=env, text=True, encoding="utf-8", errors="replace",
+                             timeout=45, creationflags=NO_WINDOW)
         data = json.loads(out.stdout)
-    except json.JSONDecodeError:
-        raise RuntimeError("agy 沒有回傳額度（可能要重新登入：在終端機輸入 agy）") from None
+        if str(data.get("status", "SUCCESS")).upper() != "SUCCESS":
+            raise ValueError(data.get("status"))
+    except (subprocess.TimeoutExpired, json.JSONDecodeError, ValueError):
+        AGY_NEEDS_LOGIN.write_text("agy 需要登入", encoding="utf-8")
+        raise RuntimeError(AGY_LOGIN_HINT) from None
+    AGY_NEEDS_LOGIN.unlink(missing_ok=True)
     groups = ((data.get("command") or {}).get("data") or {}).get("groups") or []
     short = {"Gemini Models": "Gemini", "Claude and GPT models": "Claude+GPT"}
     win = {"5h": "5 小時", "weekly": "每週"}
@@ -200,8 +216,13 @@ def push():
     print(datetime.datetime.now().strftime("%H:%M:%S"), "已上傳：", summary)
 
 
+STARTUP_DELAY = 120  # 開機後先等 2 分鐘，讓網路和登入狀態準備好，避免一開機就查失敗
+
+
 if __name__ == "__main__":
-    once = "--once" in sys.argv
+    once = INTERACTIVE
+    if not once:
+        time.sleep(STARTUP_DELAY)
     while True:
         try:
             push()
