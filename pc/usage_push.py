@@ -28,8 +28,27 @@ import requests
 GIST_ID = os.environ.get("GIST_ID", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 EVERY = 300          # 每幾秒上傳一次
-SLOW_EVERY = 600     # Claude、Antigravity 每 10 分鐘才真的查一次，避免被限流
+SLOW_EVERY = 600     # Claude、Codex、Antigravity 每 10 分鐘才真的查一次：避免被限流，也少開子程序
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def kill_tree(proc):
+    """關掉子程序「連同它自己開的所有子程序」。只用 proc.kill() 會留下孫程序，越積越多、吃光記憶體。"""
+    if proc.poll() is None:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, creationflags=NO_WINDOW)
+        else:
+            proc.kill()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    for pipe in (proc.stdin, proc.stdout, proc.stderr):
+        try:
+            if pipe:
+                pipe.close()
+        except Exception:
+            pass
 _cache = {}
 
 
@@ -136,7 +155,7 @@ def codex():
         send({"id": 2, "method": "account/rateLimits/read"})
         result = wait(2)
     finally:
-        proc.kill()
+        kill_tree(proc)
 
     names = {300: "5 小時", 1440: "每日", 10080: "每週"}
     group = result.get("rateLimits") or {}
@@ -176,10 +195,14 @@ def antigravity():
         raise RuntimeError(AGY_LOGIN_HINT)  # 背景執行：不碰 agy，不會開瀏覽器
     env = {**os.environ, "AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
     try:
-        out = subprocess.run([agy_exe(), "-p", "/usage", "--output-format", "json"], capture_output=True,
-                             stdin=subprocess.DEVNULL, env=env, text=True, encoding="utf-8", errors="replace",
-                             timeout=45, creationflags=NO_WINDOW)
-        data = json.loads(out.stdout)
+        proc = subprocess.Popen([agy_exe(), "-p", "/usage", "--output-format", "json"], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=env, text=True,
+                                encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+        try:
+            stdout, _ = proc.communicate(timeout=45)
+        finally:
+            kill_tree(proc)  # 逾時或結束都確實收乾淨
+        data = json.loads(stdout)
         if str(data.get("status", "SUCCESS")).upper() != "SUCCESS":
             raise ValueError(data.get("status"))
     except (subprocess.TimeoutExpired, json.JSONDecodeError, ValueError):
@@ -302,7 +325,7 @@ def push():
         raise RuntimeError("請先設定環境變數 GIST_ID 和 GITHUB_TOKEN")
     data = {"at": int(time.time()), "ais": [
         entry("Claude", "claude", SLOW_EVERY, claude),
-        entry("Codex", "codex", 0, codex),
+        entry("Codex", "codex", SLOW_EVERY, codex),
         entry("Antigravity", "ag", SLOW_EVERY, antigravity),
     ]}
     r = requests.patch(f"https://api.github.com/gists/{GIST_ID}", timeout=15,
